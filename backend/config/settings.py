@@ -116,3 +116,10 @@ else:
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 if not DEBUG and (not env("DB_HOST") or not CELERY_BROKER_URL):
     raise RuntimeError("Postgres and Redis required")
+
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS = [
+        f"http://{host}:{port}"
+        for host in ("localhost", "127.0.0.1")
+        for port in (5173, 5191)
+    ]

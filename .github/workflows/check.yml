@@ -1,0 +1,35 @@
+name: BloodBridge checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_USER: bridge
+          POSTGRES_DB: bridge
+          POSTGRES_PASSWORD: ephemeral-ci-only
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U bridge" --health-interval 5s --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PASSWORD: ephemeral-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install -r backend/requirements.txt
+      - run: black --check backend
+      - run: python backend/manage.py makemigrations --check
+      - run: python -m pytest backend --cov=bridge
+      - run: npm ci && npx eslint *.jsx && npm test && npm run build && npm audit --audit-level=high
+        working-directory: frontend
+      - run: docker compose --env-file .env.example build
+      - run: pip install pip-audit && pip-audit -r backend/requirements.txt

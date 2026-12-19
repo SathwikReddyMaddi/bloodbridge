@@ -1,0 +1,45 @@
+x-app: &app
+  build: ./backend
+  environment:
+    DB_HOST: db
+    DB_PASSWORD: ${DB_PASSWORD:?set in .env}
+    SECRET_KEY: ${SECRET_KEY:?set in .env}
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_USER: bridge
+      POSTGRES_DB: bridge
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","bridge"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+  api:
+    <<: *app
+    command: sh -c "python manage.py migrate && uvicorn config.asgi:application --host 0.0.0.0"
+    ports: ["127.0.0.1:8000:8000"]
+  worker:
+    <<: *app
+    command: celery -A config worker -Q urgent,standard,notifications,maintenance -c 2
+  critical:
+    <<: *app
+    command: celery -A config worker -Q critical -c 2
+  beat:
+    <<: *app
+    command: celery -A config beat
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["127.0.0.1:8080:80"]
+volumes:
+  data:
