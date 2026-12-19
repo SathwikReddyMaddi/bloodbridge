@@ -1,3 +1,5 @@
+from rest_framework.decorators import throttle_classes
+from rest_framework.throttling import AnonRateThrottle
 from django.contrib.auth import authenticate
 from .cache import statistics
 from django.core.mail import send_mail
@@ -252,9 +254,15 @@ def dashboard(request):
     )
 
 
+class PublicReadThrottle(AnonRateThrottle):
+    scope = "summaries"
+    rate = "120/min"
+
+
 @api_view(["GET"])
 @authentication_classes([])
 @permission_classes([AllowAny])
+@throttle_classes([PublicReadThrottle])
 @ensure_csrf_cookie
 def public(request):
     qs = Need.objects.filter(status__in=ACTIVE, due__gt=now())
