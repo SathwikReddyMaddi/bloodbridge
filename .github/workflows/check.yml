@@ -31,6 +31,15 @@ jobs:
       - run: python -m pytest backend --cov=bridge
       - run: npm ci && npx eslint *.jsx && npm test && npm run build && npm audit --audit-level=high
         working-directory: frontend
+      - name: Browser journey with synthetic mail
+        env:
+          DB_HOST: ""
+        run: |
+          cd backend
+          python manage.py migrate
+          python manage.py seed
+          cd ../frontend
+          npx playwright test --reporter=list
       - run: docker compose --env-file .env.example build
       - name: Verify worker and Redis integration
         run: |
@@ -40,4 +49,5 @@ jobs:
           docker compose exec -T api python manage.py seed
           docker compose exec -T api python verify_stack.py
       - run: pip install pip-audit && pip-audit -r backend/requirements.txt
+
 
