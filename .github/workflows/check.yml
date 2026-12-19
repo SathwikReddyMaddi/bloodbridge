@@ -18,11 +18,11 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_PASSWORD: ephemeral-ci-only
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: pip install -r backend/requirements.txt
@@ -32,4 +32,12 @@ jobs:
       - run: npm ci && npx eslint *.jsx && npm test && npm run build && npm audit --audit-level=high
         working-directory: frontend
       - run: docker compose --env-file .env.example build
+      - name: Verify worker and Redis integration
+        run: |
+          cp .env.example .env
+          docker compose up -d
+          curl --retry 30 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8000/api/v1/health/ready/
+          docker compose exec -T api python manage.py seed
+          docker compose exec -T api python verify_stack.py
       - run: pip install pip-audit && pip-audit -r backend/requirements.txt
+

@@ -11,3 +11,4 @@ test-results/
 *.log
 celerybeat*
 test-preview.png
+.browser-mail/
