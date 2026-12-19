@@ -1,6 +1,7 @@
 x-app: &app
   build: ./backend
   environment:
+    DJANGO_SETTINGS_MODULE: config.settings
     DB_HOST: db
     DB_PASSWORD: ${DB_PASSWORD:?set in .env}
     SECRET_KEY: ${SECRET_KEY:?set in .env}
@@ -43,3 +44,4 @@ services:
     ports: ["127.0.0.1:8080:80"]
 volumes:
   data:
+
